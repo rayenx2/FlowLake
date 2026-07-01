@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowLake | Overview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          page: '#f8fafc', panel: '#ffffff', panel2: '#f1f5f9',
+          accent: '#0284c7', accent2: '#0d9488', warn: '#b45309', danger: '#dc2626',
+        },
+        fontFamily: { mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] },
+      },
+    },
+  };
+</script>
+<style>
+  body { background-color: #f8fafc; }
+  .glow { box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 4px 16px rgba(2,132,199,0.06); }
+  .pulse-dot { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .nav-link.active { color: #0284c7; border-bottom-color: #0284c7; }
+</style>
+</head>
+<body class="text-slate-700 font-sans min-h-screen flex flex-col">
+
+  <header class="border-b border-slate-200 bg-white/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lakeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0d9488"/>
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" rx="10" fill="url(#lakeGrad)"/>
+          <path d="M6 24c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M6 30c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+          <circle cx="20" cy="12" r="3.2" fill="white"/>
+        </svg>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">FlowLake</h1>
+          <p class="text-xs text-slate-500">Spark / Delta Lake ETL Pipeline Control Room</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-danger pulse-dot"></span>
+        <span id="conn-text" class="text-xs text-slate-500">Checking API…</span>
+      </div>
+    </div>
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6 text-sm">
+      <a href="/" class="nav-link active py-2 border-b-2 border-transparent">Overview</a>
+      <a href="/analytics" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Analytics</a>
+      <a href="/runs" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Runs</a>
+      <a href="/customers" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Customers</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-8">
+
+    <!-- KPI cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+        <p class="text-xs text-slate-500 uppercase tracking-wider">Total Pipeline Runs</p>
+        <p id="kpi-runs" class="text-3xl font-bold text-slate-900 mt-2">—</p>
+      </div>
+      <div class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+        <p class="text-xs text-slate-500 uppercase tracking-wider">Records Processed</p>
+        <p id="kpi-records" class="text-3xl font-bold text-slate-900 mt-2">—</p>
+      </div>
+      <div class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+        <p class="text-xs text-slate-500 uppercase tracking-wider">Avg. Run Duration</p>
+        <p id="kpi-duration" class="text-3xl font-bold text-slate-900 mt-2">—</p>
+      </div>
+      <div class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+        <p class="text-xs text-slate-500 uppercase tracking-wider">Quality Pass Rate</p>
+        <p id="kpi-quality" class="text-3xl font-bold text-accent2 mt-2">—</p>
+      </div>
+    </section>
+
+    <!-- Trigger run -->
+    <section class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+      <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-4">Trigger Pipeline Run</h2>
+      <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <label class="text-sm text-slate-500">Synthetic records to process</label>
+        <input id="n-records" type="number" value="5000" min="1" max="1000000"
+          class="bg-panel2 border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono w-40 focus:outline-none focus:ring-2 focus:ring-accent/40" />
+        <button onclick="runPipeline()" id="run-btn"
+          class="px-5 py-2 rounded-lg bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition disabled:opacity-50">
+          Run ETL Pipeline
+        </button>
+        <span id="run-status" class="text-sm text-slate-500"></span>
+      </div>
+      <p class="text-xs text-slate-400 mt-3">
+        After a run completes, check the <a href="/analytics" class="text-accent hover:underline">Analytics</a>,
+        <a href="/runs" class="text-accent hover:underline">Runs</a>, and
+        <a href="/customers" class="text-accent hover:underline">Customers</a> pages for updated results.
+      </p>
+    </section>
+
+    <!-- Architecture -->
+    <section class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+      <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-4">Pipeline Architecture</h2>
+      <div class="bg-panel2 rounded-lg p-5 overflow-x-auto">
+        <div class="flex items-start gap-2 text-xs sm:text-sm font-mono">
+          <div class="border border-accent2 rounded-lg p-3 text-accent2 whitespace-nowrap">Raw Data<br/>(Parquet / synthetic)</div>
+          <div class="text-slate-400 pt-3">-&gt;</div>
+          <div class="border border-accent2 rounded-lg p-3 text-accent2 whitespace-nowrap">Extract<br/>(Spark/Pandas)</div>
+          <div class="text-slate-400 pt-3">-&gt;</div>
+          <div class="border border-accent2 rounded-lg p-3 text-accent2 whitespace-nowrap">Transform<br/>total_amount,<br/>date, year, month</div>
+          <div class="text-slate-400 pt-3">-&gt;</div>
+          <div class="flex flex-col items-center">
+            <div class="border border-accent2 rounded-lg p-3 text-accent2 whitespace-nowrap">Data Quality Checks<br/>null/dup/range</div>
+            <div class="text-slate-400 my-1">&darr;</div>
+            <div class="border border-accent2 rounded-lg p-3 text-accent2 whitespace-nowrap">Load<br/>(Delta / Parquet output)</div>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-400 mt-3">
+        This dashboard runs the FastAPI + pandas simulation of the pipeline. The Scala job
+        (com.sparkflowops.pipeline.jobs.BatchETLJob) implements the same logic against the real
+        Spark cluster and Delta Lake, run it directly via spark-submit for the real path.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
+    Rayen Lassoued |
+    <a href="https://github.com/Hamilas" class="text-accent hover:underline" target="_blank">github.com/Hamilas</a> |
+    <a href="https://www.linkedin.com/in/lassoued-rayen/" class="text-accent hover:underline" target="_blank">https://www.linkedin.com/in/lassoued-rayen/</a>
+  </footer>
+
+<script>
+async function refreshAll() {
+  await checkHealth();
+  await loadMetrics();
+}
+
+async function checkHealth() {
+  const dot = document.getElementById('conn-dot');
+  const text = document.getElementById('conn-text');
+  try {
+    const res = await fetch('/api/health');
+    const data = await res.json();
+    dot.classList.remove('bg-danger');
+    dot.classList.add('bg-accent2');
+    text.textContent = `${data.service} v${data.version}, online`;
+  } catch (e) {
+    dot.classList.remove('bg-accent2');
+    dot.classList.add('bg-danger');
+    text.textContent = 'API offline';
+  }
+}
+
+async function loadMetrics() {
+  try {
+    const res = await fetch('/api/metrics');
+    const m = await res.json();
+    document.getElementById('kpi-runs').textContent = m.total_runs ?? '0';
+    document.getElementById('kpi-records').textContent = (m.total_records_processed ?? 0).toLocaleString();
+    document.getElementById('kpi-duration').textContent = `${(m.average_run_duration_seconds ?? 0).toFixed(3)}s`;
+    document.getElementById('kpi-quality').textContent = `${((m.average_quality_pass_rate ?? 0) * 100).toFixed(1)}%`;
+  } catch (e) { /* leave placeholders */ }
+}
+
+async function runPipeline() {
+  const btn = document.getElementById('run-btn');
+  const status = document.getElementById('run-status');
+  const n = document.getElementById('n-records').value;
+  btn.disabled = true;
+  status.textContent = 'Running pipeline…';
+  try {
+    const res = await fetch('/api/pipeline/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ n_records: parseInt(n, 10) }),
+    });
+    const data = await res.json();
+    status.textContent = `Run ${data.run.run_id} completed in ${data.run.duration_seconds.toFixed(3)}s, ${data.run.output_records} rows`;
+    await loadMetrics();
+  } catch (e) {
+    status.textContent = 'Failed to run pipeline, is the API reachable?';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+refreshAll();
+setInterval(refreshAll, 15000);
+</script>
+</body>
+</html>

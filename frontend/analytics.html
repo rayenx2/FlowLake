@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowLake | Analytics</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          page: '#f8fafc', panel: '#ffffff', panel2: '#f1f5f9',
+          accent: '#0284c7', accent2: '#0d9488', warn: '#b45309', danger: '#dc2626',
+        },
+        fontFamily: { mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] },
+      },
+    },
+  };
+</script>
+<style>
+  body { background-color: #f8fafc; }
+  .glow { box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 4px 16px rgba(2,132,199,0.06); }
+  .pulse-dot { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .nav-link.active { color: #0284c7; border-bottom-color: #0284c7; }
+</style>
+</head>
+<body class="text-slate-700 font-sans min-h-screen flex flex-col">
+
+  <header class="border-b border-slate-200 bg-white/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lakeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0d9488"/>
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" rx="10" fill="url(#lakeGrad)"/>
+          <path d="M6 24c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M6 30c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+          <circle cx="20" cy="12" r="3.2" fill="white"/>
+        </svg>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">FlowLake</h1>
+          <p class="text-xs text-slate-500">Spark / Delta Lake ETL Pipeline Control Room</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-danger pulse-dot"></span>
+        <span id="conn-text" class="text-xs text-slate-500">Checking API…</span>
+      </div>
+    </div>
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6 text-sm">
+      <a href="/" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Overview</a>
+      <a href="/analytics" class="nav-link active py-2 border-b-2 border-transparent">Analytics</a>
+      <a href="/runs" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Runs</a>
+      <a href="/customers" class="nav-link py-2 border-b-2 border-transparent hover:text-accent">Customers</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-8">
+
+    <section class="bg-panel rounded-xl border border-slate-200 p-5 glow">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Revenue Analytics</h2>
+        <button onclick="loadAnalytics()" class="text-xs text-accent hover:underline">Refresh</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">
+        Computed live from the last processed run, same groupby logic as the Scala job's aggregate() step.
+        Trigger a run from the <a href="/" class="text-accent hover:underline">Overview</a> page first if this is empty.
+      </p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div>
+          <span class="text-xs text-slate-500 uppercase tracking-wider block mb-2">Top countries by revenue</span>
+          <div id="chart-countries" class="space-y-2 text-sm">
+            <p class="text-slate-400">Run the pipeline to see analytics.</p>
+          </div>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 uppercase tracking-wider block mb-2">Top categories by revenue</span>
+          <div id="chart-categories" class="space-y-2 text-sm">
+            <p class="text-slate-400">Run the pipeline to see analytics.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
+    Rayen Lassoued |
+    <a href="https://github.com/Hamilas" class="text-accent hover:underline" target="_blank">github.com/Hamilas</a> |
+    <a href="https://www.linkedin.com/in/lassoued-rayen/" class="text-accent hover:underline" target="_blank">https://www.linkedin.com/in/lassoued-rayen/</a>
+  </footer>
+
+<script>
+async function checkHealth() {
+  const dot = document.getElementById('conn-dot');
+  const text = document.getElementById('conn-text');
+  try {
+    const res = await fetch(`/api/health`);
+    const data = await res.json();
+    dot.classList.remove('bg-danger');
+    dot.classList.add('bg-accent2');
+    text.textContent = `${data.service} v${data.version}, online`;
+  } catch (e) {
+    dot.classList.remove('bg-accent2');
+    dot.classList.add('bg-danger');
+    text.textContent = 'API offline';
+  }
+}
+
+function _barRow(name, value, maxValue, colorClass) {
+  const pct = maxValue > 0 ? Math.max(2, (value / maxValue) * 100) : 0;
+  return `
+    <div>
+      <div class="flex justify-between text-xs mb-0.5">
+        <span class="text-slate-700">${name}</span>
+        <span class="text-slate-500 font-mono">€${value.toLocaleString()}</span>
+      </div>
+      <div class="h-2 rounded bg-panel2 overflow-hidden">
+        <div class="h-full rounded ${colorClass}" style="width:${pct}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+async function loadAnalytics() {
+  const countryEl = document.getElementById('chart-countries');
+  const categoryEl = document.getElementById('chart-categories');
+  try {
+    const res = await fetch(`/api/analytics`);
+    const data = await res.json();
+    if (data.status !== 'ok') {
+      const msg = `<p class="text-slate-400">${data.message || 'No analytics yet.'}</p>`;
+      countryEl.innerHTML = msg;
+      categoryEl.innerHTML = msg;
+      return;
+    }
+    const maxCountry = Math.max(...data.by_country.map(c => c.total_revenue), 1);
+    countryEl.innerHTML = data.by_country.map(c => _barRow(c.name, c.total_revenue, maxCountry, 'bg-accent')).join('');
+    const maxCategory = Math.max(...data.by_category.map(c => c.total_revenue), 1);
+    categoryEl.innerHTML = data.by_category.map(c => _barRow(c.name, c.total_revenue, maxCategory, 'bg-accent2')).join('');
+  } catch (e) {
+    const msg = '<p class="text-danger">Failed to load analytics.</p>';
+    countryEl.innerHTML = msg;
+    categoryEl.innerHTML = msg;
+  }
+}
+
+checkHealth();
+loadAnalytics();
+</script>
+</body>
+</html>

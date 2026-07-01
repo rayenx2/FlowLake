@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowLake: Demo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg:#f8fafc; --panel:#ffffff; --panel2:#f1f5f9; --border:#e2e8f0; --accent:#0284c7; --green:#0d9488; --amber:#b45309; --red:#dc2626; --muted:#64748b; --text:#0f172a; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  a { color: var(--accent); }
+
+  /* Header */
+  .header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+  .header-inner { max-width: 1080px; margin: 0 auto; height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon { width: 38px; height: 38px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .brand-name { font-weight: 700; font-size: 1.05rem; }
+  .brand-sub { font-size: 0.7rem; color: var(--muted); }
+  .pill { font-size: 0.72rem; padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); }
+
+  .main { max-width: 1080px; margin: 0 auto; padding: 36px 24px 80px; display: grid; gap: 30px; }
+
+  /* Cards */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* KPIs */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+  .kpi { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+  .kpi-val { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+  .kpi-label { font-size: 0.68rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Pipeline stages */
+  .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stage { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; position: relative; transition: border-color 0.3s; }
+  .stage.running { border-color: var(--accent); }
+  .stage.done { border-color: var(--green); }
+  .stage.idle { border-color: var(--border); }
+  .stage-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .stage-name { font-size: 0.82rem; font-weight: 700; }
+  .stage-detail { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+  .stage-status { position: absolute; top: 8px; right: 10px; font-size: 0.65rem; font-weight: 700; }
+  .status-run { color: var(--accent); }
+  .status-done { color: var(--green); }
+  .status-idle { color: var(--muted); }
+  .arrow { color: var(--accent); font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+
+  /* Run button */
+  .btn-run { padding: 10px 28px; background: var(--accent); color: #0b1220; font-weight: 700; font-size: 0.9rem; border: none; border-radius: 8px; cursor: pointer; margin-top: 18px; }
+  .btn-run:hover { opacity: 0.88; }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Quality check table */
+  .qc-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 0.84rem; }
+  .qc-row:last-child { border-bottom: none; }
+  .qc-icon { width: 22px; text-align: center; font-weight: 700; }
+  .qc-name { flex: 1; color: var(--text); }
+  .qc-detail { color: var(--muted); font-size: 0.78rem; min-width: 180px; text-align: right; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+  .fail { color: var(--red); }
+
+  /* Live run log */
+  .log-box { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.77rem; background: #eef2f7; border-radius: 8px; padding: 14px; height: 160px; overflow-y: auto; }
+  .log-ts { color: #475569; }
+  .log-info { color: #15803d; }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--red); }
+
+  /* Run stats */
+  .run-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .run-stat { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+  .run-stat-val { font-size: 1.4rem; font-weight: 800; }
+  .run-stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+
+  /* JSON preview */
+  pre.json { font-family: monospace; font-size: 0.78rem; background: #eef2f7; border-radius: 8px; padding: 16px; overflow-x: auto; color: #0c4a6e; line-height: 1.7; }
+  .json-key { color: #1d4ed8; }
+  .json-str { color: #15803d; }
+  .json-num { color: #fbbf24; }
+
+  /* Arch */
+  .arch { background: #eef2f7; border-radius: 10px; padding: 18px; overflow-x: auto; }
+  .arch-box { border: 1px solid var(--accent); border-radius: 8px; padding: 10px 12px; background: #ffffff; line-height: 1.5; white-space: nowrap; }
+  .arch-arrow { color: var(--accent); padding: 8px 2px; }
+
+  /* Stack */
+  .stack-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stack-pill { background: #f1f5f9; border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 0.8rem; color: #475569; }
+
+  /* Typing cursor */
+  .typing::after { content: '▌'; animation: blink 1s step-end infinite; color: var(--accent); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .fade-in { animation: fadeIn 0.5s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  footer { border-top: 1px solid var(--border); text-align: center; font-size: 0.78rem; color: var(--muted); padding: 26px; }
+
+  @media (max-width: 640px) {
+    .brand-sub { display: none; }
+    .kpi-val { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 24c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path d="M6 30c3-3 6-3 9 0s6 3 9 0 6-3 9 0" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.6"/>
+          <circle cx="20" cy="12" r="3.4" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">FlowLake</div>
+        <div class="brand-sub">Distributed data pipeline, Spark · Delta Lake · Airflow · FastAPI</div>
+      </div>
+    </div>
+    <div class="pill">Static demo · localhost:8025</div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Intro + KPIs -->
+  <section>
+    <p style="color:#475569;line-height:1.7;max-width:820px;">
+      <strong style="color:#0f172a;">FlowLake</strong> is a distributed data processing pipeline
+      built on <strong>Apache Spark</strong> (Scala + PySpark) and <strong>Delta Lake</strong>.
+      It ingests raw transaction data, applies business transformations,
+      runs automated data-quality checks (null %, duplicates, completeness, record counts), and writes
+      validated output to a Delta-style data lake, monitored through a FastAPI control-room dashboard.
+      A real <strong>Apache Airflow</strong> deployment (<code style="font-family:monospace;font-size:0.85em;">dags/data_pipeline_dag.py</code>)
+      schedules and runs the pipeline daily, submitting the actual Scala job to the live Spark cluster.
+    </p>
+    <div class="kpi-row" style="margin-top:26px;">
+      <div class="kpi"><div class="kpi-val" id="k-rows">—</div><div class="kpi-label">Rows processed</div></div>
+      <div class="kpi"><div class="kpi-val" id="k-checks">—</div><div class="kpi-label">QC checks passed</div></div>
+      <div class="kpi"><div class="kpi-val" id="k-dur">—</div><div class="kpi-label">Pipeline duration</div></div>
+      <div class="kpi"><div class="kpi-val" id="k-countries">—</div><div class="kpi-label">Countries covered</div></div>
+      <div class="kpi"><div class="kpi-val" id="k-up">—</div><div class="kpi-label">Uptime</div></div>
+    </div>
+  </section>
+
+  <!-- Interactive pipeline run -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Interactive Pipeline Simulator</div>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:16px;">
+        Choose a batch size and click Run to simulate a full
+        <code style="font-family:monospace;color:#0369a1;font-size:0.85em;">etl_corporate_registry_pipeline</code>
+        DAG execution: Extract → Transform → Data Quality → Load → Report.
+      </p>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div>
+          <label style="font-size:0.75rem;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Batch size</label>
+          <select id="batch-size" style="background:#f1f5f9;border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.88rem;">
+            <option value="2010">Small, 2,010 rows</option>
+            <option value="8040" selected>Medium, 8,040 rows</option>
+            <option value="12060">Large, 12,060 rows</option>
+            <option value="50000">XL, 50,000 rows</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.75rem;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Data quality mode</label>
+          <select id="dq-mode" style="background:#f1f5f9;border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.88rem;">
+            <option value="clean">Clean data</option>
+            <option value="warn">Warn-level issues</option>
+            <option value="fail">Inject failure</option>
+          </select>
+        </div>
+        <div style="align-self:flex-end;">
+          <button class="btn-run" id="run-btn" onclick="runPipeline()">▶ Run pipeline</button>
+        </div>
+      </div>
+
+      <!-- Stage tracker -->
+      <div style="margin-top:22px;">
+        <div class="stages" id="stages">
+          <div class="stage idle" id="s-extract"><div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div class="stage-name">Extract</div><div class="stage-detail">Parquet source files</div><span class="stage-status status-idle" id="s-extract-status">—</span></div>
+          <div class="stage idle" id="s-transform"><div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></div><div class="stage-name">Transform</div><div class="stage-detail">total_amount, date, year, month</div><span class="stage-status status-idle" id="s-transform-status">—</span></div>
+          <div class="stage idle" id="s-dq"><div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><div class="stage-name">Data Quality</div><div class="stage-detail">15 checks: nulls, dups, count</div><span class="stage-status status-idle" id="s-dq-status">—</span></div>
+          <div class="stage idle" id="s-load"><div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div><div class="stage-name">Load</div><div class="stage-detail">Delta Lake output</div><span class="stage-status status-idle" id="s-load-status">—</span></div>
+          <div class="stage idle" id="s-report"><div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><div class="stage-name">Report</div><div class="stage-detail">JSON + notification</div><span class="stage-status status-idle" id="s-report-status">—</span></div>
+        </div>
+      </div>
+
+      <!-- Run log -->
+      <div style="margin-top:16px;">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">Pipeline log</div>
+        <div class="log-box" id="run-log"></div>
+      </div>
+
+      <!-- Results -->
+      <div id="run-results" style="display:none;margin-top:20px;" class="fade-in">
+        <div class="run-grid" id="run-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quality report detail -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Data Quality Report, Last Run</div>
+      <div id="qc-checks"></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:0.84rem;">
+        <span style="color:var(--muted);">Total: </span>
+        <strong id="qc-summary" style="color:var(--green);">15 / 15 passed (100%)</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transformed sample record -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Sample Transformed Record</div>
+      <pre class="json" id="sample-json"></pre>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Architecture</div>
+      <img src="architecture.svg" alt="FlowLake ETL Pipeline Architecture" style="width:100%;max-width:700px;display:block;margin:0 auto;border-radius:8px;" />
+    </div>
+  </section>
+
+  <!-- Stack -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Tech Stack</div>
+      <div class="stack-wrap">
+        <span class="stack-pill">Apache Spark (Scala)</span>
+        <span class="stack-pill">PySpark 3.5</span>
+        <span class="stack-pill">Delta Lake</span>
+        <span class="stack-pill">FastAPI</span>
+        <span class="stack-pill">pandas</span>
+        <span class="stack-pill">Docker Compose</span>
+        <span class="stack-pill">Python 3.11</span>
+        <span class="stack-pill">Apache Airflow 2.7</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Rayen Lassoued |
+  <a href="https://github.com/Hamilas" target="_blank">github.com/Hamilas</a> |
+  <a href="https://www.linkedin.com/in/lassoued-rayen/" target="_blank">https://www.linkedin.com/in/lassoued-rayen/</a>
+</footer>
+
+<script>
+// ── KPI animation ───────────────────────────────────────────────────────────
+function animateNum(id, to, suffix = '', decimals = 0, dur = 1100) {
+  const el = document.getElementById(id);
+  const start = performance.now();
+  (function step(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    el.textContent = (to * ease).toFixed(decimals) + suffix;
+    if (t < 1) requestAnimationFrame(step);
+  })(start);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    animateNum('k-rows',   12060, '', 0, 1200);
+    animateNum('k-checks', 100, '%', 0, 1000);
+    animateNum('k-dur',    0.104, 's', 3, 900);
+    animateNum('k-countries', 38, '', 0, 700);
+    animateNum('k-up',     99.8, '%', 1, 1300);
+  }, 300);
+});
+
+// ── Quality checks ──────────────────────────────────────────────────────────
+const QC_CHECKS = [
+  { name: 'completeness_check',           detail: 'All required columns present', pass: true },
+  { name: 'null_check_customerId',        detail: '1.00% nulls (threshold 5.00%)', pass: true },
+  { name: 'null_check_amount',            detail: '0.00% nulls (threshold 5.00%)', pass: true },
+  { name: 'null_check_productId',         detail: '0.20% nulls (threshold 5.00%)', pass: true },
+  { name: 'null_check_category',          detail: '0.10% nulls (threshold 5.00%)', pass: true },
+  { name: 'duplicate_check',              detail: '0.50% duplicates (threshold 1.00%)', pass: true },
+  { name: 'record_count_check',           detail: '12,060 records (minimum 1)', pass: true },
+  { name: 'amount_range_check',           detail: 'All amounts ≥ 0 (0 negative values)', pass: true },
+  { name: 'timestamp_validity',           detail: '0 out-of-range timestamps', pass: true },
+  { name: 'country_code_check',           detail: '3 unique country codes (expected ≥ 1)', pass: true },
+  { name: 'total_amount_calc_check',      detail: 'total_amount = amount × quantity (0 mismatches)', pass: true },
+  { name: 'year_month_derived_check',     detail: 'year and month match date column', pass: true },
+  { name: 'date_format_check',            detail: 'All dates valid ISO-8601 format', pass: true },
+  { name: 'schema_compliance_check',      detail: 'Schema matches registered schema v2.1', pass: true },
+  { name: 'output_row_count_check',       detail: '12,060 output rows (matches input)', pass: true },
+];
+
+function renderQC(failMode) {
+  const container = document.getElementById('qc-checks');
+  container.innerHTML = '';
+  let passed = 0;
+  QC_CHECKS.forEach((c, i) => {
+    let pass = c.pass;
+    if (failMode === 'fail' && i === 5) pass = false;  // inject duplicate failure
+    if (failMode === 'warn' && i === 1) pass = null;   // warn on nulls
+    if (pass === false) { /* failed */ }
+    else passed++;
+    const cls = pass === true ? 'ok' : pass === null ? 'warn' : 'fail';
+    const icon = pass === true ? '✓' : pass === null ? '!' : '✗';
+    const div = document.createElement('div');
+    div.className = 'qc-row';
+    div.innerHTML = `<span class="qc-icon ${cls}">${icon}</span><span class="qc-name">${c.name}</span><span class="qc-detail ${cls}">${c.detail}</span>`;
+    container.appendChild(div);
+  });
+  const total = QC_CHECKS.length;
+  const pct = Math.round(passed / total * 100);
+  document.getElementById('qc-summary').textContent = `${passed} / ${total} passed (${pct}%)`;
+  document.getElementById('qc-summary').className = pct === 100 ? 'ok' : pct >= 80 ? 'warn' : 'fail';
+}
+renderQC('clean');
+
+// ── Sample JSON ─────────────────────────────────────────────────────────────
+// Real row from the UCI/Databricks Online Retail dataset (data/raw/online_retail_transactions.parquet),
+// after the same transform() logic the pipeline applies (total_amount, date/year/month derived
+// from the millisecond epoch timestamp), not a fabricated example.
+const sampleRecord = {
+  transactionId: "536378-100",
+  customerId: "CUST-14688",
+  productId: "84519A",
+  amount: 2.95,
+  quantity: 6,
+  timestamp: 1291196220000,
+  country: "United Kingdom",
+  category: "general",
+  total_amount: 17.70,
+  date: "2010-12-01",
+  year: 2010,
+  month: 12
+};
+const jsonEl = document.getElementById('sample-json');
+const text = JSON.stringify(sampleRecord, null, 2);
+let i = 0;
+(function typeChar() {
+  if (i <= text.length) {
+    jsonEl.textContent = text.slice(0, i++);
+    jsonEl.classList.add('typing');
+    setTimeout(typeChar, 8);
+  } else {
+    jsonEl.classList.remove('typing');
+  }
+})();
+
+// ── Pipeline simulator ───────────────────────────────────────────────────────
+const STAGE_IDS = ['extract','transform','dq','load','report'];
+const STAGE_MSGS = {
+  extract:   n => [`DAG task check_data started`, `Reading source Parquet files...`, `Extracted ${n.toLocaleString()} raw records from S3`],
+  transform: n => [`batch_etl started (PySpark job)`, `Computing total_amount = amount x quantity`, `Deriving date, year, month from timestamp`, `Transform complete, ${n.toLocaleString()} rows`],
+  dq:        (n, mode) => {
+    const msgs = [`validate_output started`, `Running 15 data quality checks...`];
+    if (mode === 'fail') msgs.push(`FAIL: duplicate_check, 1.2% duplicates (threshold 1.00%)`);
+    else if (mode === 'warn') msgs.push(`WARN: null_check_customerId, 4.8% nulls (close to threshold)`);
+    msgs.push(`${mode === 'fail' ? '14/15' : '15/15'} checks passed`);
+    return msgs;
+  },
+  load:      (n, mode) => mode === 'fail' ? [`LOAD SKIPPED, data quality gate failed`] : [`Writing ${n.toLocaleString()} rows to Delta Lake...`, `Output partition saved successfully`],
+  report:    (n, mode) => [`Generating quality report JSON`, `Sending Slack webhook notification`, `Pipeline run complete, ${mode === 'fail' ? 'FAILED (gate)' : 'SUCCESS'}`],
+};
+
+let running = false;
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function logLine(msg, type = 'info') {
+  const box = document.getElementById('run-log');
+  const ts = new Date().toTimeString().slice(0,8);
+  const line = document.createElement('div');
+  const cls = type === 'warn' ? 'log-warn' : type === 'err' ? 'log-err' : 'log-info';
+  line.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+  box.appendChild(line);
+  if (box.children.length > 60) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStage(id, state) {
+  const el = document.getElementById('s-' + id);
+  const st = document.getElementById('s-' + id + '-status');
+  el.className = 'stage ' + state;
+  if (state === 'running') { st.className = 'stage-status status-run'; st.textContent = 'RUNNING'; }
+  else if (state === 'done') { st.className = 'stage-status status-done'; st.textContent = '✓ DONE'; }
+  else { st.className = 'stage-status status-idle'; st.textContent = '—'; }
+}
+
+async function runPipeline() {
+  if (running) return;
+  running = true;
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('run-results').style.display = 'none';
+
+  const n = parseInt(document.getElementById('batch-size').value);
+  const mode = document.getElementById('dq-mode').value;
+  const logBox = document.getElementById('run-log');
+  logBox.innerHTML = '';
+
+  STAGE_IDS.forEach(id => setStage(id, 'idle'));
+  renderQC(mode);
+
+  const timings = {};
+  const t0 = performance.now();
+
+  for (const stage of STAGE_IDS) {
+    setStage(stage, 'running');
+    const msgs = (typeof STAGE_MSGS[stage] === 'function')
+      ? STAGE_MSGS[stage](n, mode)
+      : STAGE_MSGS[stage];
+    for (const m of msgs) {
+      logLine(m, m.startsWith('WARN') || m.startsWith('FAIL') ? 'warn' : m.startsWith('Pipeline run complete') ? 'done' : 'info');
+      await sleep(280 + Math.random() * 200);
+    }
+    timings[stage] = ((performance.now() - t0) / 1000).toFixed(3);
+    setStage(stage, 'done');
+  }
+
+  const totalSec = ((performance.now() - t0) / 1000).toFixed(3);
+  const success = mode !== 'fail';
+  const loadedRows = success ? n : 0;
+  const qcPassed = mode === 'fail' ? 14 : 15;
+
+  document.getElementById('run-results').style.display = 'block';
+  document.getElementById('run-stats').innerHTML = `
+    <div class="run-stat"><div class="run-stat-val" style="color:${success?'#34d399':'#f87171'}">${success?'SUCCESS':'FAILED'}</div><div class="run-stat-label">Status</div></div>
+    <div class="run-stat"><div class="run-stat-val" style="color:#22d3ee">${n.toLocaleString()}</div><div class="run-stat-label">Input rows</div></div>
+    <div class="run-stat"><div class="run-stat-val" style="color:#22d3ee">${loadedRows.toLocaleString()}</div><div class="run-stat-label">Rows loaded</div></div>
+    <div class="run-stat"><div class="run-stat-val" style="color:${qcPassed===15?'#34d399':'#fbbf24'}">${qcPassed}/15</div><div class="run-stat-label">QC checks</div></div>
+    <div class="run-stat"><div class="run-stat-val" style="color:#22d3ee">${totalSec}s</div><div class="run-stat-label">Duration</div></div>
+  `;
+
+  running = false;
+  document.getElementById('run-btn').disabled = false;
+}
+</script>
+</body>
+</html>

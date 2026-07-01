@@ -1,0 +1,36 @@
+# API
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+
+# Core Data Processing
+pyspark==3.5.0
+delta-spark==2.4.0
+
+# Workflow Orchestration
+# google-re2 (transitive dep of apache-airflow) only ships manylinux_2_24+ wheels
+# in recent releases, which this image's older pip can't resolve — it falls back
+# to compiling from source, which fails without system RE2/Abseil headers.
+# Pinning to 1.0 (last release with a manylinux2014 wheel for cp38) avoids the
+# compile step entirely.
+google-re2==1.0
+apache-airflow==2.7.3
+apache-airflow-providers-apache-spark==4.3.0
+
+# Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+pyarrow>=14.0.0
+
+# Configuration
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# Utilities
+tqdm>=4.65.0
+click>=8.1.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
